@@ -2,23 +2,369 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>CyberSec Toolkit</title>
-    <meta name="description" content="A guided open-source cybersecurity workspace for learning, CTF practice, GRC work, and security research." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CyberSec Toolkit: twenty security tools and how to start each one safely</title>
+    <meta name="description" content="A guide to twenty security tools: what each one is for, three things to try first, and three rules for starting it safely." />
+    <meta name="author" content="Ali AlEnezi" />
     <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="CyberSec Toolkit" />
-    <meta property="og:description" content="A guided open-source cybersecurity workspace for learning, CTF practice, GRC work, and security research." />
+    <link rel="canonical" href="https://siteq8.github.io/cybersec-toolkit/" />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CyberSec Toolkit" />
-    <meta name="twitter:description" content="A guided open-source cybersecurity workspace for learning, CTF practice, GRC work, and security research." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </head>
+    <meta property="og:title" content="CyberSec Toolkit" />
+    <meta property="og:description" content="Twenty security tools: what each one is for, three things to try first, and three rules for starting it safely." />
+    <meta property="og:url" content="https://siteq8.github.io/cybersec-toolkit/" />
+    <link rel="icon" type="image/svg+xml" href="about/mark.svg" />
+    <style>
+      /* Everything here is under .cst, so it leaves the workspace alone when that takes the place of this page. */
+      @font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-arabic-400.woff2') format('woff2'); unicode-range: U+0600-06FF; }
+      :root {
+        --cst-paper: #f6f4ef;
+        --cst-sheet: #ffffff;
+        --cst-navy: #1e2f4f;
+        --cst-soft: #546079;
+        --cst-pale: #b9c4d9;
+        --cst-line: #d9d6cd;
+        --cst-orange: #ff8f5c;
+        --cst-rust: #a8481a;
+        --cst-text: 'Alexandria', system-ui, sans-serif;
+        --cst-mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+        --cst-hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      }
+      html:has(.cst), body:has(.cst) { margin: 0; overflow-x: clip; background: var(--cst-paper); }
+      .cst { color: var(--cst-navy); font: 400 1rem/1.6 var(--cst-text); }
+      .cst *, .cst *::before { box-sizing: border-box; }
+      .cst :is(h1, h2, h3, h4, p, ul, pre) { margin: 0; }
+      .cst ul { padding: 0; list-style: none; }
+      .cst :is(h1, h2, h3, h4) { font-weight: 600; text-wrap: balance; overflow-wrap: break-word; }
+      .cst a { color: inherit; text-underline-offset: .28em; text-decoration-thickness: 1px; }
+      .cst :focus-visible { outline: 3px solid var(--cst-orange); outline-offset: 3px; }
+      .cst .wrap { width: min(1200px, 100% - 2 * clamp(16px, 4vw, 40px)); margin-inline: auto; }
+
+      .cst .top { background: var(--cst-navy); color: var(--cst-paper); }
+      .cst .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; min-height: 72px; }
+      .cst .name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.125rem; text-decoration: none; }
+      .cst .name img { display: block; width: 40px; height: 40px; }
+      .cst .links { display: flex; align-items: center; gap: 24px; }
+      .cst .bar-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 400 .9375rem/1.3 var(--cst-text); text-decoration: none; cursor: pointer; }
+      .cst .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px 72px; align-items: center; padding-block: 32px 64px; }
+      .cst h1 { font-size: clamp(2.125rem, 1.4rem + 2.7vw, 3.5rem); line-height: 1.14; letter-spacing: -.02em; }
+      .cst h1 + p { max-width: 46ch; margin-top: 20px; color: var(--cst-pale); font-size: 1.0625rem; }
+      /* the three parts of every entry, set as the three hexagons of the mark */
+      .cst .parts { --u: 8.4px; position: relative; width: calc(43 * var(--u)); height: calc(43.5 * var(--u)); }
+      .cst .parts li { position: absolute; display: grid; place-items: center; width: calc(20 * var(--u)); height: calc(23 * var(--u)); padding: 0 calc(2 * var(--u)); background: var(--cst-paper); color: var(--cst-navy); font-weight: 600; font-size: 1.0625rem; line-height: 1.35; text-align: center; clip-path: var(--cst-hex); }
+      .cst .parts li:nth-child(1) { inset-inline-start: calc(11.5 * var(--u)); top: 0; background: var(--cst-orange); }
+      .cst .parts li:nth-child(2) { inset-inline-start: 0; bottom: 0; }
+      .cst .parts li:nth-child(3) { inset-inline-end: 0; bottom: 0; }
+
+      .cst .list { padding-block: 24px 40px; }
+      .cst .kind { padding-top: 40px; }
+      .cst h2 { padding-bottom: 12px; font-size: 1.625rem; line-height: 1.3; letter-spacing: -.01em; }
+      .cst details { border-top: 1px solid var(--cst-line); }
+      .cst details:last-of-type { border-bottom: 1px solid var(--cst-line); }
+      .cst summary { display: grid; grid-template-columns: 18px 248px minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 16px; list-style: none; cursor: pointer; }
+      .cst summary::-webkit-details-marker { display: none; }
+      .cst .hex { position: relative; align-self: start; margin-top: 2px; width: 18px; height: 21px; background: var(--cst-navy); clip-path: var(--cst-hex); }
+      .cst .hex::before { content: ''; position: absolute; inset: 2.5px; background: var(--cst-paper); clip-path: var(--cst-hex); }
+      .cst h3 { font-size: 1.125rem; line-height: 1.4; }
+      .cst .what { color: var(--cst-soft); text-wrap: pretty; }
+      .cst details[open] { background: var(--cst-sheet); }
+      .cst details[open] .hex, .cst details[open] .hex::before { background: var(--cst-orange); }
+      .cst .open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; padding: 8px 16px 28px 322px; }
+      .cst h4 { padding-bottom: 8px; color: var(--cst-rust); font-size: 1rem; line-height: 1.5; }
+      .cst .open li { padding-block: 8px; border-top: 1px solid var(--cst-line); font-size: .9375rem; line-height: 1.55; text-wrap: pretty; }
+      .cst .go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; font-size: .9375rem; }
+      .cst .go a { display: inline-flex; align-items: center; min-height: 32px; }
+      .cst .go span { color: var(--cst-soft); }
+
+      .cst .run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px 56px; align-items: center; margin-block: 32px 72px; padding: 40px; background: var(--cst-navy); color: var(--cst-paper); }
+      .cst .run h2 { padding-bottom: 8px; }
+      .cst .run p { color: var(--cst-pale); }
+      .cst pre { padding: 20px 24px; background: var(--cst-paper); color: var(--cst-navy); font: 400 .9375rem/1.8 var(--cst-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+      .cst .foot { border-top: 1px solid var(--cst-line); }
+      .cst .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 48px; padding-block: 32px; color: var(--cst-soft); font-size: .9375rem; }
+      .cst .foot p { max-width: 68ch; }
+
+      @media (hover: hover) {
+        .cst .bar-link:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+        .cst details:not([open]) summary:hover { background: var(--cst-sheet); }
+        .cst details:not([open]) summary:hover .hex::before { background: var(--cst-orange); }
+      }
+      @media (max-width: 1000px) {
+        .cst .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 48px; }
+        .cst .parts { --u: min(8.4px, (100vw - 32px) / 43); }
+        .cst summary { grid-template-columns: 18px minmax(0, 1fr); padding-inline: 0; }
+        .cst .what { grid-column: 2; }
+        .cst .open { padding: 4px 16px 24px 38px; }
+        .cst details[open] { margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding-inline: clamp(16px, 4vw, 40px); }
+        .cst .run { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 640px) {
+        .cst .links { gap: 16px; }
+        .cst .name { font-size: 1rem; line-height: 1.25; }
+        .cst .name span { max-width: 6em; }
+        .cst .open { grid-template-columns: minmax(0, 1fr); padding-inline-end: 0; }
+        .cst .run { padding: 28px 20px; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); }
+        .cst pre { padding: 16px; font-size: .875rem; }
+      }
+    </style>
+  <link rel="stylesheet" href="about/guide.css">
+<meta property="og:image" content="https://siteq8.github.io/cybersec-toolkit/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="cst">
+        <header class="top">
+          <div class="wrap bar">
+            <a class="name" href="./"><img src="about/mark.svg" width="40" height="40" alt="" /><span>CyberSec Toolkit</span></a>
+            <nav class="links" aria-label="About the toolkit">
+              <a class="bar-link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+              <button type="button" class="bar-link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+              <a class="bar-link" href="https://github.com/SiteQ8/cybersec-toolkit">GitHub</a>
+            </nav>
+          </div>
+          <div class="wrap hero">
+            <div>
+              <h1>Twenty security tools, and a safe way to start each one</h1>
+              <p>Open a tool to see three things to try with it and three rules that keep you inside your own lab.</p>
+            </div>
+            <ul class="parts" id="parts"><li>What it is for</li><li>What to try first</li><li>How to start safely</li></ul>
+          </div>
+        </header>
+        <main class="wrap">
+        <div class="list" id="tools">
+        <section class="kind" id="recon">
+          <h2>Reconnaissance</h2>
+          <details id="nmap" open>
+            <summary><span class="hex" aria-hidden="true"></span><h3>Nmap</h3><span class="what">Finds the hosts on a network and the services they expose, so you know what you are responsible for.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>List the hosts of a lab network</li><li>See which services run on one host, and their versions</li><li>Check a firewall change from the outside</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Write the list of targets first, and keep it to your own lab.</li><li>Start with version detection on a machine you own.</li><li>Note the command and the scope before you run it.</li></ul></div>
+              <p class="go"><a href="https://nmap.org/book/install.html" aria-label="Installation and documentation of Nmap">Installation and documentation</a> <a href="https://github.com/nmap/nmap" aria-label="Source code of Nmap">Source code</a></p>
+            </div>
+          </details>
+          <details id="amass">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Amass</h3><span class="what">Builds an inventory of the domains, names and addresses an organisation exposes.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Map the names under a domain you own</li><li>Compare the result with the list you keep</li><li>See what public sources reveal</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Stay with passive sources unless your scope says otherwise.</li><li>Use your own domain, or one from a competition.</li><li>Do not collect personal data you do not need.</li></ul></div>
+              <p class="go"><a href="https://github.com/owasp-amass/amass/blob/master/doc/install.md" aria-label="Installation and documentation of Amass">Installation and documentation</a> <a href="https://github.com/owasp-amass/amass" aria-label="Source code of Amass">Source code</a></p>
+            </div>
+          </details>
+          <details id="bloodhound-ce">
+            <summary><span class="hex" aria-hidden="true"></span><h3>BloodHound CE</h3><span class="what">Draws the permissions of a directory as a graph, so the paths to an administrator account can be seen and closed.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Load a lab directory</li><li>Find the shortest path to an administrator</li><li>Show why one account has too much access</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Load only a directory you administer.</li><li>Treat the graph as sensitive data.</li><li>Use what you find to take access away.</li></ul></div>
+              <p class="go"><a href="https://bloodhound.specterops.io/get-started/quickstart/community-edition" aria-label="Installation and documentation of BloodHound CE">Installation and documentation</a> <a href="https://github.com/SpecterOps/BloodHound" aria-label="Source code of BloodHound CE">Source code</a></p>
+            </div>
+          </details>
+        </section>
+        <section class="kind" id="web">
+          <h2>Web security</h2>
+          <details id="burp-suite-community">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Burp Suite Community</h3><span class="what">Sits between your browser and a web application and shows every request, so you can read it, change it and send it again.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Follow the requests of a local application</li><li>Repeat a request with one value changed</li><li>Work through a lab of the Web Security Academy</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Test only labs made for it, or with permission.</li><li>Set the proxy in one browser profile, not in all of them.</li><li>Keep intrusive requests away from live systems.</li></ul></div>
+              <p class="go"><a href="https://portswigger.net/burp/communitydownload" aria-label="Installation and documentation of Burp Suite Community">Installation and documentation</a> <span>The source is not published.</span></p>
+            </div>
+          </details>
+          <details id="owasp-zap">
+            <summary><span class="hex" aria-hidden="true"></span><h3>ZAP</h3><span class="what">Scans a web application for known weaknesses, by itself or while you browse it. It used to be called OWASP ZAP.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Let it crawl a local application</li><li>Read what passive scanning finds while you browse</li><li>Save a baseline scan you can repeat</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Keep to passive scanning while you learn.</li><li>Run the automatic scan only against a lab.</li><li>Read the evidence of an alert before you believe it.</li></ul></div>
+              <p class="go"><a href="https://www.zaproxy.org/download/" aria-label="Installation and documentation of ZAP">Installation and documentation</a> <a href="https://github.com/zaproxy/zaproxy" aria-label="Source code of ZAP">Source code</a></p>
+            </div>
+          </details>
+          <details id="ffuf">
+            <summary><span class="hex" aria-hidden="true"></span><h3>ffuf</h3><span class="what">Tries the words of a list as paths or parameters, to find what a site does not link to.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Find the hidden paths of a competition target</li><li>List the routes of your own application</li><li>Compare two word lists</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Limit the rate, and use a lab host.</li><li>Never point it at a site you do not know.</li><li>Keep the word list and the options you used.</li></ul></div>
+              <p class="go"><a href="https://github.com/ffuf/ffuf#installation" aria-label="Installation and documentation of ffuf">Installation and documentation</a> <a href="https://github.com/ffuf/ffuf" aria-label="Source code of ffuf">Source code</a></p>
+            </div>
+          </details>
+        </section>
+        <section class="kind" id="blue">
+          <h2>Blue team and incident response</h2>
+          <details id="wireshark">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Wireshark</h3><span class="what">Shows the traffic of a network packet by packet, to solve a fault or to follow an incident.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Read one DNS question and its answer</li><li>Follow a connection that looks wrong</li><li>Watch how a protocol starts a session</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Capture only on networks you administer.</li><li>Learn on a lab capture or a published file.</li><li>Do not keep content you do not need.</li></ul></div>
+              <p class="go"><a href="https://www.wireshark.org/download.html" aria-label="Installation and documentation of Wireshark">Installation and documentation</a> <a href="https://github.com/wireshark/wireshark" aria-label="Source code of Wireshark">Source code</a></p>
+            </div>
+          </details>
+          <details id="wazuh">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Wazuh</h3><span class="what">Collects events from computers and servers and raises alerts from rules you can read and write.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Connect one machine and read its events</li><li>Write a rule that raises an alert</li><li>Practise sorting alerts by importance</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Start with one agent in the lab.</li><li>Quieten the noisy rules before you add sources.</li><li>Treat an alert as a lead, not a verdict.</li></ul></div>
+              <p class="go"><a href="https://documentation.wazuh.com/current/quickstart.html" aria-label="Installation and documentation of Wazuh">Installation and documentation</a> <a href="https://github.com/wazuh/wazuh" aria-label="Source code of Wazuh">Source code</a></p>
+            </div>
+          </details>
+          <details id="velociraptor">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Velociraptor</h3><span class="what">Asks the same forensic question of many computers at once and collects the answers.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Examine one workstation</li><li>Look for programs that start by themselves</li><li>Put together a collection of your own</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Get written approval before you collect from people’s computers.</li><li>Try a collection first on a machine you can throw away.</li><li>Collect little, and write down how long you keep it.</li></ul></div>
+              <p class="go"><a href="https://docs.velociraptor.app/" aria-label="Installation and documentation of Velociraptor">Installation and documentation</a> <a href="https://github.com/Velocidex/velociraptor" aria-label="Source code of Velociraptor">Source code</a></p>
+            </div>
+          </details>
+          <details id="sigma">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Sigma</h3><span class="what">Describes a detection once, in YAML, and converts it to the language of your SIEM.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Write a rule for a suspicious process</li><li>Convert it to a query for your SIEM</li><li>Read the rules the community has published</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Use made-up logs, or logs you are allowed to read.</li><li>Write down the false positives you expect.</li><li>Test a rule against realistic events before you trust it.</li></ul></div>
+              <p class="go"><a href="https://sigmahq.io/docs/guide/getting-started.html" aria-label="Installation and documentation of Sigma">Installation and documentation</a> <a href="https://github.com/SigmaHQ/sigma" aria-label="Source code of Sigma">Source code</a></p>
+            </div>
+          </details>
+          <details id="thehive">
+            <summary><span class="hex" aria-hidden="true"></span><h3>TheHive</h3><span class="what">Keeps the tasks, evidence and notes of an incident in one case that a team can follow.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Open a case for a made-up incident</li><li>Sort the observables of the case</li><li>Follow the tasks to the end</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Learn on made-up cases.</li><li>Limit who can open sensitive evidence.</li><li>Close each case with a short note on what was learned.</li></ul></div>
+              <p class="go"><a href="https://docs.strangebee.com/thehive/" aria-label="Installation and documentation of TheHive">Installation and documentation</a> <a href="https://github.com/TheHive-Project/TheHive" aria-label="Source code of TheHive">Source code</a> <span>Open up to version 4. Version 5 is a commercial product.</span></p>
+            </div>
+          </details>
+        </section>
+        <section class="kind" id="grc">
+          <h2>GRC and threat intelligence</h2>
+          <details id="openvas-greenbone">
+            <summary><span class="hex" aria-hidden="true"></span><h3>OpenVAS by Greenbone</h3><span class="what">Scans systems for known vulnerabilities and gives each finding a severity you can plan by.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Scan a lab subnet</li><li>Scan again after an update and compare</li><li>Turn the findings into lines of a risk register</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Agree on the scope and the time before you scan.</li><li>Prefer safe checks on live systems.</li><li>Confirm a finding by hand before you raise it.</li></ul></div>
+              <p class="go"><a href="https://greenbone.github.io/docs/latest/" aria-label="Installation and documentation of OpenVAS by Greenbone">Installation and documentation</a> <a href="https://github.com/greenbone/openvas-scanner" aria-label="Source code of OpenVAS by Greenbone">Source code</a></p>
+            </div>
+          </details>
+          <details id="misp">
+            <summary><span class="hex" aria-hidden="true"></span><h3>MISP</h3><span class="what">Stores and shares threat indicators together with their source and how far to trust them.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Record one indicator with its context</li><li>Explore an event someone has shared</li><li>Share an attribute you have checked</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Look for personal data before you share.</li><li>Always mark the source and your confidence.</li><li>Practise on a private copy.</li></ul></div>
+              <p class="go"><a href="https://www.misp-project.org/download/" aria-label="Installation and documentation of MISP">Installation and documentation</a> <a href="https://github.com/MISP/MISP" aria-label="Source code of MISP">Source code</a></p>
+            </div>
+          </details>
+          <details id="mitre-attack">
+            <summary><span class="hex" aria-hidden="true"></span><h3>MITRE ATT&amp;CK</h3><span class="what">Lists the tactics and techniques of real attackers, so a team can name what it sees.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Match one behaviour to a technique</li><li>Mark which techniques you can detect</li><li>Look up the mitigations of a technique</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Read a technique as context, not as instructions.</li><li>Cite the version you used.</li><li>Use it to close gaps in detection.</li></ul></div>
+              <p class="go"><a href="https://attack.mitre.org/resources/" aria-label="Documentation of MITRE ATT&amp;CK">Documentation</a> <a href="https://github.com/mitre-attack/attack-stix-data" aria-label="Data of MITRE ATT&amp;CK">Data</a> <span>A knowledge base, not a program.</span></p>
+            </div>
+          </details>
+        </section>
+        <section class="kind" id="appsec">
+          <h2>Application security</h2>
+          <details id="trivy">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Trivy</h3><span class="what">Checks containers, file systems and configuration files for known vulnerabilities and mistakes.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Scan one container image</li><li>Produce a list of its components (SBOM)</li><li>Check infrastructure code before you merge it</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Fix the version you use and keep its database fresh.</li><li>Read severity together with whether a flaw can be exploited.</li><li>Never send a private image to a service you do not trust.</li></ul></div>
+              <p class="go"><a href="https://aquasecurity.github.io/trivy/latest/getting-started/installation/" aria-label="Installation and documentation of Trivy">Installation and documentation</a> <a href="https://github.com/aquasecurity/trivy" aria-label="Source code of Trivy">Source code</a></p>
+            </div>
+          </details>
+          <details id="semgrep">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Semgrep</h3><span class="what">Searches code for insecure patterns, with rules that look like the code itself.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Scan the changes in a pull request</li><li>Write one rule for your team</li><li>Learn a pattern from the rule that finds it</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Run it on code you are allowed to read.</li><li>Treat a finding as a question for the reviewer.</li><li>Keep your rules in version control and test them.</li></ul></div>
+              <p class="go"><a href="https://semgrep.dev/docs/getting-started/" aria-label="Installation and documentation of Semgrep">Installation and documentation</a> <a href="https://github.com/semgrep/semgrep" aria-label="Source code of Semgrep">Source code</a></p>
+            </div>
+          </details>
+        </section>
+        <section class="kind" id="research">
+          <h2>Research and analysis</h2>
+          <details id="ghidra">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Ghidra</h3><span class="what">Turns a compiled program back into code you can read, to understand what it does.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Take apart a small practice program</li><li>Follow its functions and its text</li><li>Write down how it behaves</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Use programs from a competition, or ones you built.</li><li>Work in an isolated machine and never run an unknown file.</li><li>Keep an untouched copy of the evidence.</li></ul></div>
+              <p class="go"><a href="https://ghidra-sre.org/InstallationGuide.html" aria-label="Installation and documentation of Ghidra">Installation and documentation</a> <a href="https://github.com/NationalSecurityAgency/ghidra" aria-label="Source code of Ghidra">Source code</a></p>
+            </div>
+          </details>
+          <details id="hashcat">
+            <summary><span class="hex" aria-hidden="true"></span><h3>Hashcat</h3><span class="what">Shows how long passwords hold out against guessing, starting from their hashes.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Audit the passwords of a lab</li><li>Compare one hash algorithm with another</li><li>See what a password policy changes</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Use only hashes you made or were asked to audit.</li><li>Never use leaked passwords.</li><li>Treat every recovered password as a secret.</li></ul></div>
+              <p class="go"><a href="https://hashcat.net/hashcat/" aria-label="Installation and documentation of Hashcat">Installation and documentation</a> <a href="https://github.com/hashcat/hashcat" aria-label="Source code of Hashcat">Source code</a></p>
+            </div>
+          </details>
+          <details id="john-the-ripper">
+            <summary><span class="hex" aria-hidden="true"></span><h3>John the Ripper</h3><span class="what">Finds the weak passwords in a file of hashes, on almost any system.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Audit the hashes of a lab</li><li>Compare two word lists</li><li>Study how people build passwords</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Make the test passwords yourself.</li><li>Encrypt the audit files and delete them when you finish.</li><li>Limit the time and the processor it may use.</li></ul></div>
+              <p class="go"><a href="https://www.openwall.com/john/" aria-label="Installation and documentation of John the Ripper">Installation and documentation</a> <a href="https://github.com/openwall/john" aria-label="Source code of John the Ripper">Source code</a></p>
+            </div>
+          </details>
+          <details id="cyberchef">
+            <summary><span class="hex" aria-hidden="true"></span><h3>CyberChef</h3><span class="what">Encodes, decodes and converts data in the browser, as a recipe you can repeat.</span></summary>
+            <div class="open">
+              <div><h4>What to try first</h4><ul><li>Decode a text from a competition</li><li>Clean up a piece of a log</li><li>Save a recipe you use often</li></ul></div>
+              <div><h4>How to start safely</h4><ul><li>Use a local copy for sensitive data.</li><li>Never change the original evidence.</li><li>Write down the recipe with the result.</li></ul></div>
+              <p class="go"><a href="https://gchq.github.io/CyberChef/" aria-label="Installation and documentation of CyberChef">Installation and documentation</a> <a href="https://github.com/gchq/CyberChef" aria-label="Source code of CyberChef">Source code</a></p>
+            </div>
+          </details>
+        </section>
+        </div>
+        <section class="run" id="run" aria-labelledby="run-h">
+          <div>
+            <h2 id="run-h">A workspace for your notes</h2>
+            <p>The repository also holds a workspace with the same tools, where you bookmark a tool, write notes and mark what you have done. It keeps everything in your browser and runs on your own machine, with Node.js and pnpm.</p>
+          </div>
+          <pre><code>git clone https://github.com/SiteQ8/cybersec-toolkit.git
+cd cybersec-toolkit
+pnpm install
+pnpm dev</code></pre>
+        </section>
+        </main>
+        <footer class="foot">
+          <div class="wrap">
+            <p>Use the tools only on systems you own or have written permission to test. The names of the tools belong to their authors.</p>
+            <p>By <a href="https://3li.info">Ali AlEnezi</a></p>
+          </div>
+        </footer>
+      </div>
+    </div>
     <!-- CYBERSEC_ENTRYPOINT -->
-  </body>
+  <!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">CyberSec Toolkit دليل مستقل أعده علي العنزي ولا يمثل أصحاب الأدوات، وهو للتعلم في مختبرك، فلا تستعمل أداة منه على نظام لا تملكه إلا بإذن مكتوب من صاحبه.</span><span data-l="en" lang="en" dir="ltr">CyberSec Toolkit is an independent guide by Ali AlEnezi and does not represent the authors of the tools. It is for learning in your own lab. Do not use a tool from it on a system you do not own without written permission.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#parts" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما في كل أداة</span><span data-l="en" lang="en" dir="ltr">What each entry holds</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل أداة ثلاثة أجزاء، فائدتها وما تجربه أولا وكيف تبدأ بها بأمان.</span><span data-l="en" lang="en" dir="ltr">Every tool has three parts: what it is for, what to try first and how to start it safely.</span></p></div>
+      <div class="sq-step" data-at="#recon" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأدوات مرتبة بحسب استعمالها</span><span data-l="en" lang="en" dir="ltr">Tools by kind</span></h2><p><span data-l="ar" lang="ar" dir="rtl">اضغط اسم الأداة لتفتحها، وتبقى فائدتها ظاهرة حتى وهي مطوية.</span><span data-l="en" lang="en" dir="ltr">Press the name of a tool to open it. What it is for stays in view when it is closed.</span></p></div>
+      <div class="sq-step" data-at="#nmap .open" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التجربة والسلامة</span><span data-l="en" lang="en" dir="ltr">Try it safely</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ثلاث مهام صغيرة للمختبر وأمامها ثلاث قواعد تسبق التشغيل.</span><span data-l="en" lang="en" dir="ltr">Three small tasks for the lab, and beside them three rules that come before you run it.</span></p></div>
+      <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">مساحة العمل</span><span data-l="en" lang="en" dir="ltr">The workspace</span></h2><p><span data-l="ar" lang="ar" dir="rtl">نسخة تشغلها على جهازك لتحفظ الأدوات وتكتب ملاحظاتك.</span><span data-l="en" lang="en" dir="ltr">A version you run on your own machine to save tools and write notes.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="cybersec-toolkit-notice" defer></script>
+<!-- /guide -->
+</body>
 </html>
