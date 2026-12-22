@@ -13,7 +13,7 @@ A guide to twenty security tools for people who are starting out. For each one i
 
 [![The page: three hexagons that show the parts of an entry, and the first tool open under them](about/shot-en.webp)](https://siteq8.github.io/cybersec-toolkit/)
 
-Open it at [siteq8.github.io/cybersec-toolkit](https://siteq8.github.io/cybersec-toolkit/), or clone the repository and open `index.html`.
+Open it at [siteq8.github.io/cybersec-toolkit](https://siteq8.github.io/cybersec-toolkit/), or clone the repository and open `index.html`. The links and the state of each tool were last checked in December 2026.
 
 ## The tools
 
@@ -35,7 +35,7 @@ Open it at [siteq8.github.io/cybersec-toolkit](https://siteq8.github.io/cybersec
 - **Wazuh**: collects events from computers and servers and raises alerts from rules you can read and write.
 - **Velociraptor**: asks the same forensic question of many computers at once and collects the answers.
 - **Sigma**: describes a detection once, in YAML, and converts it to the language of your SIEM.
-- **TheHive**: keeps the tasks, evidence and notes of an incident in one case that a team can follow. Open up to version 4. Version 5 is a commercial product.
+- **TheHive**: keeps the tasks, evidence and notes of an incident in one case that a team can follow. The code is open up to version 4, which was archived in October 2026. Later versions are commercial, with a free edition for learning.
 
 ### GRC and threat intelligence
 
