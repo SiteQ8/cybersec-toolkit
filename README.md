@@ -79,7 +79,7 @@ Use them only on systems you own or have written permission to test. Testing a s
 
 CyberSec Toolkit is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a tool changes its licence, as TheHive did with version 5, the guide says so first, and what the book recommends to students is revised with it. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The guide says when a tool has changed its licence, as TheHive did with version 5, and the book’s recommendations to students are revised to match. It adds:
 
 - Checking containers and code before they are released (chapter 9, Application Security and Open Banking)
 - A first detection rule for a student to write, then to convert for the SIEM in use (chapter 19, Security Operations, Threat Intelligence and Incident Response)
@@ -101,7 +101,7 @@ The [About page](https://siteq8.github.io/cybersec-toolkit/about/) shows where e
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين تتغير رخصة أداة، كما صار الإصدار الخامس من TheHive منتجا تجاريا، يذكر ذلك هنا أولا ثم يراجع ما يوصي به الكتاب للطلاب.
+يذكر الدليل كل أداة تغيرت رخصتها، كما صار الإصدار الخامس من TheHive منتجا تجاريا، وعلى ذلك تعدل توصيات الكتاب للطلاب.
 
 - فحص الحاويات والشيفرة قبل نشرها (الفصل 9، أمن التطبيقات والتطوير الآمن)
 - أول قاعدة كشف يكتبها الطالب، ثم تحويلها إلى لغة النظام الذي يعمل عليه (الفصل 14، مراقبة الأمن والعمليات الأمنية)
