@@ -1,0 +1,46 @@
+/* What the workspace adds to the page. Everything else is in the styles of index.html. */
+.cst :is(input, textarea, button) { font: inherit; color: inherit; }
+.cst textarea { width: 100%; min-height: 84px; padding: 12px 14px; border: 1px solid var(--cst-edge); border-radius: 0; background: var(--cst-panel); line-height: 1.55; resize: vertical; field-sizing: content; }
+
+/* the three counts stand where the page names the three parts */
+.cst .sums b { color: var(--cst-ink); font-weight: 700; font-size: 1.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.cst .lab { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 4px 18px; align-items: start; padding-top: 36px; }
+.cst .lab span { font-weight: 700; font-size: 1.5rem; line-height: 1.3; letter-spacing: -.01em; }
+.cst .lab small { padding-right: 24px; color: var(--cst-soft); font-size: 1rem; line-height: 1.45; }
+.cst .lab textarea { grid-area: 1 / 2 / span 2; }
+
+.cst .find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px; padding-top: 40px; }
+.cst .find [type=search] { flex: 0 1 420px; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--cst-edge); border-radius: 0; background: var(--cst-panel); }
+.cst .find ::placeholder { color: var(--cst-soft); opacity: 1; }
+.cst fieldset { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; border: 0; }
+.cst legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cst fieldset label { position: relative; display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; color: var(--cst-soft); }
+.cst fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cst fieldset label:has(:checked) { border-color: var(--cst-accent); color: var(--cst-ink); font-weight: 600; }
+.cst fieldset label:has(:focus-visible) { outline: 2px solid var(--cst-accent); outline-offset: 3px; }
+
+.cst summary { grid-template-columns: 22px 220px minmax(0, 1fr) auto; }
+.cst .state { color: var(--cst-accent); font-size: 1rem; }
+.cst .state::first-letter { text-transform: uppercase; }
+.cst .open li label { display: flex; gap: 12px; cursor: pointer; }
+.cst .open [type=checkbox] { flex: none; width: 18px; height: 18px; margin: 4px 0 0; accent-color: var(--cst-accent); }
+.cst .note { grid-column: 1 / -1; padding-top: 18px; }
+.cst .note span { display: block; padding-bottom: 6px; font-weight: 600; }
+.cst .save { min-height: 44px; padding: 0 18px; border: 1px solid var(--cst-ink); border-radius: 0; background: var(--cst-ink); color: var(--cst-ground); font-weight: 600; cursor: pointer; }
+.cst .save[aria-pressed=true] { background: none; color: var(--cst-ink); }
+.cst .nothing { color: var(--cst-soft); }
+.cst .nothing:not(:empty) { padding-block: 40px 80px; }
+
+@media (max-width: 1000px) {
+  .cst .lab { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .cst .lab textarea { grid-area: auto; margin-top: 8px; }
+  .cst .lab small { padding-right: 0; }
+  .cst summary { grid-template-columns: 22px minmax(0, 1fr); }
+  .cst .state { grid-column: 2; }
+  .cst .state:empty { display: none; }
+}
+@media (max-width: 640px) {
+  .cst .note { padding-top: 0; }
+  .cst .find [type=search] { flex-basis: 100%; }
+}

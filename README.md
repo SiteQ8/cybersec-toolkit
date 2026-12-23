@@ -1,19 +1,26 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="about/logo-dark.svg">
-    <img src="about/logo.svg" height="84" alt="CyberSec Toolkit">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="about/mark.svg" width="36" height="36" alt="" align="center"> CyberSec Toolkit
 
-# CyberSec Toolkit
+<!-- film -->
+![Ten seconds of the guide: Nmap lies open, then Wireshark is opened with its three first tries and its three rules](about/flow.gif)
+
+Twenty tools for a beginner, and what to try first in each.
+
+**[How it works](https://github.3li.info/cybersec-toolkit/)** | [بالعربية](#بالعربية)
+<!-- /film -->
 
 A guide to twenty security tools for people who are starting out. For each one it says what the tool is for, three things to try first, and three rules for starting it safely.
 
-[![The page: three hexagons that show the parts of an entry, and the first tool open under them](about/shot-en.webp)](https://siteq8.github.io/cybersec-toolkit/)
+If you already know the job and want the name of a tool for it, look in [CyberArsenal](https://github.com/SiteQ8/CyberArsenal) instead.
 
-Open it at [siteq8.github.io/cybersec-toolkit](https://siteq8.github.io/cybersec-toolkit/), or clone the repository and open `index.html`. The links and the state of each tool were last checked in December 2026.
+## How to open it
+
+Clone the repository and open `index.html` in a browser. It needs no server and no connection. The links and the state of each tool were last checked in December 2026.
+
+```bash
+git clone https://github.com/SiteQ8/cybersec-toolkit.git
+```
+
+The twenty tools are also on [one page in English and Arabic](https://github.3li.info/cybersec-toolkit/), where you choose a tool and see its three tries and its three rules.
 
 ## The tools
 
@@ -57,63 +64,52 @@ Open it at [siteq8.github.io/cybersec-toolkit](https://siteq8.github.io/cybersec
 
 ## The workspace
 
-The repository also holds a workspace with the same tools, where you bookmark a tool, write notes and mark what you have done. It keeps everything in your browser. To run it you need Node.js 20.19 or later and [pnpm](https://pnpm.io):
+The repository also holds a workspace with the same tools, where you save a tool, tick what you have tried and write notes. It keeps everything in your browser. To run it you need Node.js 20.19 or later and [pnpm](https://pnpm.io):
 
 ```bash
-git clone https://github.com/SiteQ8/cybersec-toolkit.git
 cd cybersec-toolkit
 pnpm install
 pnpm dev
 ```
 
-Then open the address it prints. `pnpm build` puts a finished copy in `dist/`. The workspace is in `src/`, and it takes the place of the page in `index.html` when Vite serves it.
+Then open the address it prints. `pnpm build` puts a finished copy in `dist/`, and `pnpm serve` shows it. The workspace is in `src/`, and it takes the place of the page in `index.html` when Vite serves it. It reads the tools from that page, so a tool is added or corrected in one place.
 
 ## Before you use the tools
 
 Use them only on systems you own or have written permission to test. Testing a system without permission is a crime in Kuwait and across the Gulf, whatever the intention. The names of the tools belong to their authors, and a tool in the guide is not a recommendation.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-CyberSec Toolkit is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+The workforce chapter of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), wants students to hear in their first week that scanning without permission is a crime. In this guide that rule stands beside every tool.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The guide says when a tool has changed its licence, as TheHive did with version 5, and the book’s recommendations to students are revised to match. It adds:
-
-- Checking containers and code before they are released (chapter 9, Application Security and Open Banking)
-- A first detection rule for a student to write, then to convert for the SIEM in use (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- Three rules of safe practice before running each tool (chapter 21, People, Culture and Workforce)
-
-The [About page](https://siteq8.github.io/cybersec-toolkit/about/) shows where each of these lands in the book.
+CyberSec Toolkit is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+عشرون أداة لمن يبدأ، وما تجربه في كل منها أولا.
 
-&rlm;CyberSec Toolkit دليل إلى عشرين أداة في أمن المعلومات، يبين فائدة كل منها وما تجربه فيها أولا وكيف تبدأ بها من غير أن تمس نظاما ليس لك.
+**[شرحها](https://github.3li.info/cybersec-toolkit/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في فصل المسيرة المهنية من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) تدريب تبني فيه مختبرا في البيت من ثلاثة أجهزة افتراضية، وهذه أدوات تجربها فيه أولا.
 
-يذكر الدليل كل أداة تغيرت رخصتها، كما صار الإصدار الخامس من TheHive منتجا تجاريا، وعلى ذلك تعدل توصيات الكتاب للطلاب.
-
-- فحص الحاويات والشيفرة قبل نشرها (الفصل 9، أمن التطبيقات والتطوير الآمن)
-- أول قاعدة كشف يكتبها الطالب، ثم تحويلها إلى لغة النظام الذي يعمل عليه (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-- ثلاث قواعد للسلامة قبل تشغيل كل أداة (الفصل 19، المسيرة المهنية في أمن المعلومات)
-
-في [صفحة عن الأداة](https://siteq8.github.io/cybersec-toolkit/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;CyberSec Toolkit من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 
 </div>
 <!-- /about -->
 
-## License
+## Licence
 
-MIT, see [LICENSE](LICENSE). The font of the page is Alexandria, under the SIL Open Font License.
+MIT, see [LICENSE](LICENSE). The fonts of the page, Hanken Grotesk, Estedad and Red Hat Mono, are under the SIL Open Font License, see [OFL.txt](about/fonts/OFL.txt).

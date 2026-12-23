@@ -1,163 +1,173 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { Route, Switch, Link, useLocation, useRoute, Router as WouterRouter } from 'wouter';
-import {
-  Activity, ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck, BrainCircuit,
-  Check, CheckCircle2, ChevronRight, CircleHelp, ClipboardCheck, Clock3, Compass,
-  ExternalLink, FileText, Filter, FolderOpen, GitBranch, Globe2,
-  LayoutDashboard, LibraryBig, LockKeyhole, Menu, Network, Plus, Radar, Search,
-  Shield, ShieldCheck, Terminal, Trash2, Trophy, Zap,
-} from 'lucide-react';
+import { useState } from 'react';
+import { keeps, read, useKept } from './kept';
+import type { Kind, Tool } from './tools';
 
-const queryClient = new QueryClient();
+type Notes = Record<string, string>;
+type View = 'all' | 'saved' | 'noted';
 
-type Category = 'Recon' | 'Web security' | 'Blue team' | 'GRC' | 'Research' | 'Forensics' | 'AppSec';
-type Tool = {
-  slug: string; name: string; description: string; category: Category; tags: string[];
-  language: string; source: string; install: string; accent: string;
-  useCases: string[]; safeStart: string[]; note?: string;
+/** The first version kept its notes in a list of their own. They open in the note about the lab. */
+function earlierNotes(): Notes {
+  const list = read<{ id: number; body: string }[]>('cst-notes');
+  const lab = Array.isArray(list) ? list.filter((n) => n.id !== 1).map((n) => n.body).join('\n\n') : '';
+  return lab ? { lab } : {};
+}
+
+type EntryProps = {
+  tool: Tool;
+  open: boolean;
+  saved: boolean;
+  tried: boolean[];
+  note: string;
+  onSave: () => void;
+  onTry: (task: number) => void;
+  onNote: (words: string) => void;
 };
 
-const tools: Tool[] = [
-  { slug: 'nmap', name: 'Nmap', description: 'Finds the hosts on a network and the services they expose, so you know what you are responsible for.', category: 'Recon', tags: ['network', 'discovery'], language: 'C / Lua', source: 'https://github.com/nmap/nmap', install: 'https://nmap.org/book/install.html', accent: 'mint', useCases: ['List the hosts of a lab network', 'See which services run on one host, and their versions', 'Check a firewall change from the outside'], safeStart: ['Write the list of targets first, and keep it to your own lab.', 'Start with version detection on a machine you own.', 'Note the command and the scope before you run it.'] },
-  { slug: 'wireshark', name: 'Wireshark', description: 'Shows the traffic of a network packet by packet, to solve a fault or to follow an incident.', category: 'Blue team', tags: ['packets', 'network'], language: 'C / C++', source: 'https://github.com/wireshark/wireshark', install: 'https://www.wireshark.org/download.html', accent: 'violet', useCases: ['Read one DNS question and its answer', 'Follow a connection that looks wrong', 'Watch how a protocol starts a session'], safeStart: ['Capture only on networks you administer.', 'Learn on a lab capture or a published file.', 'Do not keep content you do not need.'] },
-  { slug: 'burp-suite-community', name: 'Burp Suite Community', description: 'Sits between your browser and a web application and shows every request, so you can read it, change it and send it again.', category: 'Web security', tags: ['web', 'proxy'], language: 'Java', source: 'https://github.com/PortSwigger', install: 'https://portswigger.net/burp/communitydownload', accent: 'orange', useCases: ['Follow the requests of a local application', 'Repeat a request with one value changed', 'Work through a lab of the Web Security Academy'], safeStart: ['Test only labs made for it, or with permission.', 'Set the proxy in one browser profile, not in all of them.', 'Keep intrusive requests away from live systems.'], note: 'The source is not published.' },
-  { slug: 'owasp-zap', name: 'ZAP', description: 'Scans a web application for known weaknesses, by itself or while you browse it. It used to be called OWASP ZAP.', category: 'Web security', tags: ['web', 'dast'], language: 'Java', source: 'https://github.com/zaproxy/zaproxy', install: 'https://www.zaproxy.org/download/', accent: 'teal', useCases: ['Let it crawl a local application', 'Read what passive scanning finds while you browse', 'Save a baseline scan you can repeat'], safeStart: ['Keep to passive scanning while you learn.', 'Run the automatic scan only against a lab.', 'Read the evidence of an alert before you believe it.'] },
-  { slug: 'ffuf', name: 'ffuf', description: 'Tries the words of a list as paths or parameters, to find what a site does not link to.', category: 'Web security', tags: ['web', 'fuzzing'], language: 'Go', source: 'https://github.com/ffuf/ffuf', install: 'https://github.com/ffuf/ffuf#installation', accent: 'yellow', useCases: ['Find the hidden paths of a competition target', 'List the routes of your own application', 'Compare two word lists'], safeStart: ['Limit the rate, and use a lab host.', 'Never point it at a site you do not know.', 'Keep the word list and the options you used.'] },
-  { slug: 'ghidra', name: 'Ghidra', description: 'Turns a compiled program back into code you can read, to understand what it does.', category: 'Research', tags: ['reverse engineering', 'binary'], language: 'Java', source: 'https://github.com/NationalSecurityAgency/ghidra', install: 'https://github.com/NationalSecurityAgency/ghidra/blob/master/GhidraDocs/GettingStarted.md', accent: 'plum', useCases: ['Take apart a small practice program', 'Follow its functions and its text', 'Write down how it behaves'], safeStart: ['Use programs from a competition, or ones you built.', 'Work in an isolated machine and never run an unknown file.', 'Keep an untouched copy of the evidence.'] },
-  { slug: 'velociraptor', name: 'Velociraptor', description: 'Asks the same forensic question of many computers at once and collects the answers.', category: 'Forensics', tags: ['endpoint', 'DFIR'], language: 'Go', source: 'https://github.com/Velocidex/velociraptor', install: 'https://docs.velociraptor.app/', accent: 'blue', useCases: ['Examine one workstation', 'Look for programs that start by themselves', 'Put together a collection of your own'], safeStart: ['Get written approval before you collect from people’s computers.', 'Try a collection first on a machine you can throw away.', 'Collect little, and write down how long you keep it.'] },
-  { slug: 'wazuh', name: 'Wazuh', description: 'Collects events from computers and servers and raises alerts from rules you can read and write.', category: 'Blue team', tags: ['SIEM', 'detection'], language: 'C++ / Python', source: 'https://github.com/wazuh/wazuh', install: 'https://documentation.wazuh.com/current/quickstart.html', accent: 'blue', useCases: ['Connect one machine and read its events', 'Write a rule that raises an alert', 'Practise sorting alerts by importance'], safeStart: ['Start with one agent in the lab.', 'Quieten the noisy rules before you add sources.', 'Treat an alert as a lead, not a verdict.'] },
-  { slug: 'openvas-greenbone', name: 'OpenVAS by Greenbone', description: 'Scans systems for known vulnerabilities and gives each finding a severity you can plan by.', category: 'GRC', tags: ['vulnerability', 'assessment'], language: 'C / Python', source: 'https://github.com/greenbone/openvas-scanner', install: 'https://greenbone.github.io/docs/latest/', accent: 'green', useCases: ['Scan a lab subnet', 'Scan again after an update and compare', 'Turn the findings into lines of a risk register'], safeStart: ['Agree on the scope and the time before you scan.', 'Prefer safe checks on live systems.', 'Confirm a finding by hand before you raise it.'] },
-  { slug: 'trivy', name: 'Trivy', description: 'Checks containers, file systems and configuration files for known vulnerabilities and mistakes.', category: 'AppSec', tags: ['containers', 'SBOM'], language: 'Go', source: 'https://github.com/aquasecurity/trivy', install: 'https://trivy.dev/docs/latest/getting-started/installation/', accent: 'teal', useCases: ['Scan one container image', 'Produce a list of its components (SBOM)', 'Check infrastructure code before you merge it'], safeStart: ['Fix the version you use and keep its database fresh.', 'Read severity together with whether a flaw can be exploited.', 'Never send a private image to a service you do not trust.'] },
-  { slug: 'semgrep', name: 'Semgrep', description: 'Searches code for insecure patterns, with rules that look like the code itself.', category: 'AppSec', tags: ['SAST', 'code'], language: 'OCaml / Python', source: 'https://github.com/semgrep/semgrep', install: 'https://docs.semgrep.dev/getting-started/quickstart-ce', accent: 'green', useCases: ['Scan the changes in a pull request', 'Write one rule for your team', 'Learn a pattern from the rule that finds it'], safeStart: ['Run it on code you are allowed to read.', 'Treat a finding as a question for the reviewer.', 'Keep your rules in version control and test them.'] },
-  { slug: 'sigma', name: 'Sigma', description: 'Describes a detection once, in YAML, and converts it to the language of your SIEM.', category: 'Blue team', tags: ['detections', 'SIEM'], language: 'YAML', source: 'https://github.com/SigmaHQ/sigma', install: 'https://sigmahq.io/docs/guide/getting-started.html', accent: 'yellow', useCases: ['Write a rule for a suspicious process', 'Convert it to a query for your SIEM', 'Read the rules the community has published'], safeStart: ['Use made-up logs, or logs you are allowed to read.', 'Write down the false positives you expect.', 'Test a rule against realistic events before you trust it.'] },
-  { slug: 'thehive', name: 'TheHive', description: 'Keeps the tasks, evidence and notes of an incident in one case that a team can follow.', category: 'Blue team', tags: ['case management', 'IR'], language: 'Scala / Java', source: 'https://github.com/TheHive-Project/TheHive', install: 'https://docs.strangebee.com/thehive/', accent: 'orange', useCases: ['Open a case for a made-up incident', 'Sort the observables of the case', 'Follow the tasks to the end'], safeStart: ['Learn on made-up cases.', 'Limit who can open sensitive evidence.', 'Close each case with a short note on what was learned.'], note: 'The code is open up to version 4, which was archived in October 2026. Later versions are commercial, with a free edition for learning.' },
-  { slug: 'misp', name: 'MISP', description: 'Stores and shares threat indicators together with their source and how far to trust them.', category: 'Research', tags: ['CTI', 'intelligence'], language: 'PHP', source: 'https://github.com/MISP/MISP', install: 'https://www.misp-project.org/download/', accent: 'plum', useCases: ['Record one indicator with its context', 'Explore an event someone has shared', 'Share an attribute you have checked'], safeStart: ['Look for personal data before you share.', 'Always mark the source and your confidence.', 'Practise on a private copy.'] },
-  { slug: 'bloodhound-ce', name: 'BloodHound CE', description: 'Draws the permissions of a directory as a graph, so the paths to an administrator account can be seen and closed.', category: 'Recon', tags: ['identity', 'graph'], language: 'Go / TypeScript', source: 'https://github.com/SpecterOps/BloodHound', install: 'https://bloodhound.specterops.io/get-started/quickstart/community-edition-quickstart', accent: 'violet', useCases: ['Load a lab directory', 'Find the shortest path to an administrator', 'Show why one account has too much access'], safeStart: ['Load only a directory you administer.', 'Treat the graph as sensitive data.', 'Use what you find to take access away.'] },
-  { slug: 'amass', name: 'Amass', description: 'Builds an inventory of the domains, names and addresses an organisation exposes.', category: 'Recon', tags: ['OSINT', 'assets'], language: 'Go', source: 'https://github.com/owasp-amass/amass', install: 'https://owasp-amass.github.io/docs/', accent: 'mint', useCases: ['Map the names under a domain you own', 'Compare the result with the list you keep', 'See what public sources reveal'], safeStart: ['Stay with passive sources unless your scope says otherwise.', 'Use your own domain, or one from a competition.', 'Do not collect personal data you do not need.'] },
-  { slug: 'hashcat', name: 'Hashcat', description: 'Shows how long passwords hold out against guessing, starting from their hashes.', category: 'Research', tags: ['passwords', 'audit'], language: 'C', source: 'https://github.com/hashcat/hashcat', install: 'https://hashcat.net/hashcat/', accent: 'orange', useCases: ['Audit the passwords of a lab', 'Compare one hash algorithm with another', 'See what a password policy changes'], safeStart: ['Use only hashes you made or were asked to audit.', 'Never use leaked passwords.', 'Treat every recovered password as a secret.'] },
-  { slug: 'john-the-ripper', name: 'John the Ripper', description: 'Finds the weak passwords in a file of hashes, on almost any system.', category: 'Research', tags: ['passwords', 'audit'], language: 'C', source: 'https://github.com/openwall/john', install: 'https://www.openwall.com/john/', accent: 'yellow', useCases: ['Audit the hashes of a lab', 'Compare two word lists', 'Study how people build passwords'], safeStart: ['Make the test passwords yourself.', 'Encrypt the audit files and delete them when you finish.', 'Limit the time and the processor it may use.'] },
-  { slug: 'cyberchef', name: 'CyberChef', description: 'Encodes, decodes and converts data in the browser, as a recipe you can repeat.', category: 'Research', tags: ['analysis', 'encoding'], language: 'JavaScript', source: 'https://github.com/gchq/CyberChef', install: 'https://gchq.github.io/CyberChef/', accent: 'mint', useCases: ['Decode a text from a competition', 'Clean up a piece of a log', 'Save a recipe you use often'], safeStart: ['Use a local copy for sensitive data.', 'Never change the original evidence.', 'Write down the recipe with the result.'] },
-  { slug: 'mitre-attack', name: 'MITRE ATT&CK', description: 'Lists the tactics and techniques of real attackers, so a team can name what it sees.', category: 'GRC', tags: ['framework', 'threat intel'], language: 'STIX / JSON', source: 'https://github.com/mitre-attack/attack-stix-data', install: 'https://attack.mitre.org/resources/', accent: 'plum', useCases: ['Match one behaviour to a technique', 'Mark which techniques you can detect', 'Look up the mitigations of a technique'], safeStart: ['Read a technique as context, not as instructions.', 'Cite the version you used.', 'Use it to close gaps in detection.'], note: 'A knowledge base, not a program.' },
-];
-
-const tracks = [
-  { id: 'foundations', title: 'Security foundations', desc: 'The mental models and habits that make every tool safer.', icon: ShieldCheck, color: 'mint', progress: 0, next: 'Threat modelling' },
-  { id: 'ctf', title: 'CTF fieldwork', desc: 'A paced route from first flag to clean write-up.', icon: Trophy, color: 'yellow', progress: 0, next: 'Reading a web request' },
-  { id: 'web', title: 'Web security', desc: 'Requests, sessions, input, and the systems around them.', icon: Globe2, color: 'orange', progress: 0, next: 'Your first proxy session' },
-  { id: 'blue', title: 'Blue team practice', desc: 'Telemetry, detections, and calm incident response.', icon: Activity, color: 'blue', progress: 0, next: 'What a useful alert contains' },
-  { id: 'grc', title: 'GRC in practice', desc: 'Connect controls, evidence, and risk to decisions.', icon: ClipboardCheck, color: 'violet', progress: 0, next: 'Build a small risk register' },
-  { id: 'research', title: 'Security research', desc: 'Ask better questions, cite your sources, share carefully.', icon: BrainCircuit, color: 'plum', progress: 0, next: 'From signal to hypothesis' },
-];
-
-const navItems = [
-  { href: '/', label: 'Command center', icon: LayoutDashboard },
-  { href: '/explore', label: 'Explore toolkit', icon: LibraryBig },
-  { href: '/learn', label: 'Learning tracks', icon: BookOpen },
-  { href: '/workspace', label: 'My workspace', icon: FolderOpen },
-];
-
-function useStored<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => {
-    try { const stored = localStorage.getItem(key); return stored ? JSON.parse(stored) as T : fallback; } catch { return fallback; }
-  });
-  useEffect(() => { localStorage.setItem(key, JSON.stringify(value)); }, [key, value]);
-  return [value, setValue] as const;
+function Entry({ tool, open, saved, tried, note, onSave, onTry, onNote }: EntryProps) {
+  const ticks = tried.filter(Boolean).length;
+  const state = [saved && 'saved', ticks > 0 && `${ticks} of ${tried.length} tried`, note.trim() && 'with a note'].filter(Boolean).join(', ');
+  return (
+    <details id={tool.id} open={open}>
+      <summary>
+        <span className="sign" aria-hidden="true" />
+        <h3>{tool.name}</h3>
+        <span className="what">{tool.what}</span>
+        <span className="state">{state}</span>
+      </summary>
+      <div className="open">
+        <div>
+          <h4>What to try first</h4>
+          <ul>
+            {tool.tasks.map((task, i) => (
+              <li key={task}>
+                <label><input type="checkbox" checked={tried[i]} onChange={() => onTry(i)} />{task}</label>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h4>How to start safely</h4>
+          <ul>{tool.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+        </div>
+        <label className="note">
+          <span>Your note, kept as you type</span>
+          <textarea value={note} onChange={(e) => onNote(e.target.value)} />
+        </label>
+        <p className="go">
+          <button type="button" className="save" aria-pressed={saved} onClick={onSave}>{saved ? 'Remove from saved' : 'Save this tool'}</button>
+          {tool.links.map((link) => <a key={link.href} href={link.href} aria-label={link.label}>{link.text}</a>)}
+          {tool.note && <span>{tool.note}</span>}
+        </p>
+      </div>
+    </details>
+  );
 }
 
-function IconMark() {
-  return <div className="relative grid size-9 place-items-center rounded-xl bg-[hsl(var(--accent))] text-[hsl(var(--primary))] shadow-[4px_4px_0_hsl(var(--primary)/.22)]"><Radar size={19} strokeWidth={2.5} /><span className="absolute -right-1 -top-1 size-2 rounded-full bg-[hsl(var(--primary-foreground))] ring-2 ring-[hsl(var(--sidebar))]" /></div>;
-}
+export function App({ kinds }: { kinds: Kind[] }) {
+  const [saved, setSaved] = useKept<string[]>('cst-saved-tools', []);
+  const [tried, setTried] = useKept<string[]>('cst-tried', []);
+  const [notes, setNotes] = useKept<Notes>('cst-tool-notes', earlierNotes());
+  const [view, setView] = useState<View>('all');
+  const [find, setFind] = useState('');
 
-function Shell({ children, saved, setSaved }: { children: ReactNode; saved: string[]; setSaved: (value: string[]) => void }) {
-  const [location] = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  return <div className="app-noise flex min-h-[100dvh] bg-background text-foreground">
-    <aside className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col bg-sidebar px-4 py-5 text-sidebar-foreground transition-transform duration-300 md:static md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-      <div className="flex items-center gap-3 px-2"><IconMark /><div><div className="text-[15px] font-bold tracking-tight">CyberSec Toolkit</div></div></div>
-      <div className="mt-8 px-2 eyebrow text-sidebar-foreground/45">Workspace</div>
-      <nav className="mt-2 space-y-1" aria-label="Primary navigation">{navItems.map(item => { const Icon = item.icon; const active = item.href === '/' ? location === '/' : location.startsWith(item.href); return <Link key={item.href} href={item.href} data-testid={`link-${item.label.toLowerCase().replaceAll(' ', '-')}`} onClick={() => setMobileOpen(false)} className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground'}`}><Icon size={16} className={active ? 'text-sidebar-primary' : ''} /><span>{item.label}</span>{active && <span className="ml-auto size-1.5 rounded-full bg-sidebar-primary" />}</Link>; })}</nav>
-      <div className="mt-8 px-2 eyebrow text-sidebar-foreground/45">Pinned</div>
-      <div className="mt-2 space-y-1">{saved.length > 0 ? saved.slice(0, 3).map(slug => <Link key={slug} href={`/tool/${slug}`} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground"><Bookmark size={13} className="text-sidebar-primary/80" />{tools.find(tool => tool.slug === slug)?.name}</Link>) : <div className="px-3 py-2 text-xs leading-relaxed text-sidebar-foreground/45">Save tools here as you find your field kit.</div>}</div>
-      <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/60 p-3"><div className="flex items-center gap-2 text-[11px] font-semibold"><LockKeyhole size={13} className="text-sidebar-primary" />Safe practice mode</div><p className="mt-2 text-[11px] leading-relaxed text-sidebar-foreground/55">Only test systems you own or have explicit permission to assess.</p></div>
-    </aside>
-    {mobileOpen && <button aria-label="Close menu" data-testid="button-close-menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-sidebar/40 backdrop-blur-sm md:hidden"><span className="sr-only">Close</span></button>}
-    <main className="min-w-0 flex-1">
-      <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-border/75 bg-background/90 px-4 backdrop-blur-md md:px-8"><div className="flex items-center gap-3"><button onClick={() => setMobileOpen(true)} data-testid="button-open-menu" className="rounded-lg p-2 hover:bg-muted md:hidden"><Menu size={19} /></button><div className="hidden items-center gap-2 text-xs text-muted-foreground md:flex"><span className="mono text-[10px]">/home</span><ChevronRight size={13} /><span className="text-foreground">{location === '/' ? 'Command center' : location.slice(1).split('/')[0]}</span></div></div><div className="flex items-center gap-3"><div className="hidden text-[11px] text-muted-foreground sm:block">Saved in this browser only</div></div></header>
-      {children}
-    </main>
-  </div>;
-}
+  const tools = kinds.flatMap((kind) => kind.tools);
+  const tasks = tools.reduce((n, tool) => n + tool.tasks.length, 0);
+  const noted = tools.filter((tool) => notes[tool.id]?.trim()).length;
+  const kept = tools.filter((tool) => saved.includes(tool.id)).length;
 
-function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: string; action?: ReactNode }) {
-  return <div className="mb-4 flex items-end justify-between gap-4"><div><div className="eyebrow text-muted-foreground">{eyebrow}</div><h2 className="mt-1 text-lg font-bold tracking-tight">{title}</h2></div>{action}</div>;
-}
+  const flip = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  const write = (id: string, words: string) => setNotes((all) => ({ ...all, [id]: words }));
+  // a note that is emptied stays in its place until another list is chosen
+  const show = (next: View) => {
+    setNotes((all) => Object.fromEntries(Object.entries(all).filter(([, words]) => words.trim())));
+    setView(next);
+  };
 
-function ToolBadge({ category }: { category: Category }) {
-  return <span className="rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">{category}</span>;
-}
+  const words = find.trim().toLowerCase();
+  const inView = (tool: Tool) => view === 'all' || (view === 'saved' ? saved.includes(tool.id) : tool.id in notes);
+  const found = kinds
+    .map((kind) => ({
+      ...kind,
+      tools: kind.tools.filter((tool) => inView(tool) && [kind.name, tool.name, tool.what, ...tool.tasks].join(' ').toLowerCase().includes(words)),
+    }))
+    .filter((kind) => kind.tools.length > 0);
 
-function ToolCard({ tool, saved, toggleSaved, compact = false }: { tool: Tool; saved: boolean; toggleSaved: () => void; compact?: boolean }) {
-  return <article className={`group relative rounded-xl border border-card-border bg-card p-4 shadow-[0_1px_0_hsl(var(--border)/.6)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_10px_28px_hsl(var(--primary)/.07)] ${compact ? '' : 'min-h-[190px]'}`} data-testid={`card-tool-${tool.slug}`}>
-    <div className="flex items-start justify-between gap-3"><Link href={`/tool/${tool.slug}`} data-testid={`link-tool-${tool.slug}`} className="flex min-w-0 items-center gap-2.5"><span className={`grid size-8 shrink-0 place-items-center rounded-lg accent-${tool.accent} text-primary`}><Terminal size={15} /></span><div className="min-w-0"><h3 className="truncate text-[14px] font-bold">{tool.name}</h3><div className="mt-0.5 text-[10px] text-muted-foreground">{tool.category}</div></div></Link><button onClick={toggleSaved} aria-label={saved ? `Remove ${tool.name} from saved tools` : `Save ${tool.name}`} data-testid={`button-save-${tool.slug}`} className={`rounded-md p-1.5 transition-colors ${saved ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>{saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}</button></div>
-    <Link href={`/tool/${tool.slug}`} className="block"><p className="mt-4 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{tool.description}</p><div className="mt-4 flex flex-wrap gap-1.5">{tool.tags.map(tag => <span key={tag} className="mono rounded border border-border px-1.5 py-0.5 text-[9px] text-muted-foreground">#{tag}</span>)}</div></Link>
-    {!compact && <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3 text-[10px] text-muted-foreground"><span className="flex items-center gap-1"><GitBranch size={12} />{tool.language}</span><Link href={`/tool/${tool.slug}`} className="flex items-center gap-1 font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">Open brief <ArrowRight size={12} /></Link></div>}
-  </article>;
-}
+  const nothing = words
+    ? 'No tool matches your search. Try one shorter word.'
+    : view === 'saved'
+      ? 'Nothing saved yet. Open a tool and press the button under it.'
+      : 'No notes yet. Every tool has room for one when it is open.';
 
-function HomePage({ saved, toggleSaved }: { saved: string[]; toggleSaved: (slug: string) => void }) {
-  const [done, setDone] = useStored<string[]>('cst-brief-done', []);
-  const quick = [{ id: 'orient', icon: Compass, title: 'Take the 5-minute orientation', desc: 'How to use this notebook without getting lost.' }, { id: 'nmap', icon: Network, title: 'Start with Nmap', desc: 'Map a lab you control. Build your first mental model.' }, { id: 'note', icon: FileText, title: 'Write a field note', desc: 'Capture a question, a command, or a useful edge.' }];
-  const toggleDone = (id: string) => setDone(done.includes(id) ? done.filter(item => item !== id) : [...done, id]);
-  return <div className="page-enter mx-auto max-w-[1440px] px-4 py-7 md:px-8 md:py-10">
-    <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-primary p-6 text-primary-foreground shadow-[0_16px_40px_hsl(var(--primary)/.12)] md:p-8"><div className="absolute -right-20 -top-28 size-80 rounded-full border border-accent/20" /><div className="absolute -right-6 -top-14 size-52 rounded-full border border-accent/15" /><div className="relative max-w-2xl"><h1 className="max-w-xl text-3xl font-bold tracking-[-.035em] md:text-[42px] md:leading-[1.06]">Twenty security tools.<br /><span className="text-primary-foreground/65">A safe way to start each one.</span></h1><p className="mt-4 max-w-lg text-sm leading-relaxed text-primary-foreground/65">Pick one tool, read how to start it safely, and write down what you learn. What you save stays in this browser.</p><div className="mt-6 flex flex-wrap gap-3"><Link href="/explore" data-testid="link-browse-toolkit" className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-bold text-accent-foreground transition-transform hover:-translate-y-0.5">Browse the toolkit <ArrowRight size={14} /></Link><Link href="/learn" data-testid="link-continue-learning" className="inline-flex items-center gap-2 rounded-lg border border-primary-foreground/20 px-4 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10">Choose a topic</Link></div></div></section>
-    <div className="mt-8 grid gap-8 xl:grid-cols-[1.35fr_.65fr]"><div><SectionHeading eyebrow="Today's small wins" title="Quick starts" action={<span className="mono text-[10px] text-muted-foreground">{done.length}/3 complete</span>} /><div className="space-y-2">{quick.map((item, index) => { const Icon = item.icon; const complete = done.includes(item.id); return <div key={item.id} className={`rise-in delay-${index + 1} flex items-center gap-3 rounded-xl border border-card-border bg-card p-3.5 transition-all ${complete ? 'opacity-55' : 'hover:border-primary/25'}`}><button onClick={() => toggleDone(item.id)} data-testid={`button-complete-${item.id}`} className={`grid size-8 shrink-0 place-items-center rounded-lg border transition-colors ${complete ? 'border-accent bg-accent text-accent-foreground' : 'border-border text-muted-foreground hover:border-primary/50'}`}>{complete ? <Check size={15} /> : <Icon size={15} />}</button><div className="min-w-0 flex-1"><div className={`text-[13px] font-semibold ${complete ? 'line-through' : ''}`}>{item.title}</div><div className="mt-0.5 text-xs text-muted-foreground">{item.desc}</div></div>{!complete && <ChevronRight size={16} className="text-muted-foreground" />}</div>; })}</div></div><div className="rounded-xl border border-card-border bg-card p-5"><div className="flex items-center justify-between"><div className="text-xs font-semibold text-muted-foreground">Your progress</div><Link href="/learn" className="text-muted-foreground hover:text-primary"><ArrowRight size={15} /></Link></div><div className="mt-4 flex items-end justify-between"><div><span className="text-4xl font-bold tracking-[-.05em]">{saved.length}</span><span className="ml-1 text-xs text-muted-foreground">{saved.length === 1 ? 'tool saved' : 'tools saved'}</span></div></div><div className="mt-5 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(done.length / quick.length * 100)}%` }} /></div><div className="mt-2 flex justify-between text-[10px] text-muted-foreground"><span>Quick starts</span><span>{done.length} of {quick.length}</span></div><div className="mt-5 border-t border-border pt-4"><div className="flex items-center gap-2 text-xs font-semibold"><BookOpen size={14} className="text-primary" />Topics</div><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Six topics to work through in your own lab.</p><Link href="/learn" className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary">See the topics <ArrowRight size={12} /></Link></div></div></div>
-    <div className="mt-9"><SectionHeading eyebrow="Suggested for your path" title="Tools to meet next" action={<Link href="/explore" className="flex items-center gap-1 text-xs font-semibold text-primary">View all <ArrowRight size={13} /></Link>} /><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{tools.filter(tool => ['nmap', 'owasp-zap', 'wireshark', 'cyberchef'].includes(tool.slug)).map(tool => <ToolCard key={tool.slug} tool={tool} saved={saved.includes(tool.slug)} toggleSaved={() => toggleSaved(tool.slug)} compact />)}</div></div>
-    <div className="mt-9"><SectionHeading eyebrow="Your trail" title="Recent saved work" action={<Link href="/workspace" className="flex items-center gap-1 text-xs font-semibold text-primary">Open workspace <ArrowRight size={13} /></Link>} />{saved.length ? <div className="grid gap-3 md:grid-cols-3">{saved.slice(0, 3).map(slug => { const tool = tools.find(item => item.slug === slug)!; return <Link href={`/tool/${tool.slug}`} key={slug} className="flex items-center gap-3 rounded-xl border border-card-border bg-card p-4 transition-colors hover:border-primary/25"><span className="grid size-8 place-items-center rounded-lg bg-muted text-primary"><FileText size={15} /></span><div><div className="text-xs font-bold">{tool.name} brief</div><div className="mt-1 text-[10px] text-muted-foreground">Saved in this browser</div></div><ArrowRight size={14} className="ml-auto text-muted-foreground" /></Link>; })}</div> : <div className="grid-paper rounded-xl border border-dashed border-border p-8 text-center"><FolderOpen className="mx-auto text-muted-foreground" size={22} /><p className="mt-3 text-sm font-semibold">Your trail starts here</p><p className="mt-1 text-xs text-muted-foreground">Save a tool or write a note and it will show up in your workspace.</p></div>}</div>
-  </div>;
-}
+  const views: [View, string][] = [['all', `All ${tools.length}`], ['saved', `Saved ${kept}`], ['noted', `With a note ${noted}`]];
 
-function ExplorePage({ saved, toggleSaved }: { saved: string[]; toggleSaved: (slug: string) => void }) {
-  const [query, setQuery] = useState(''); const [category, setCategory] = useState<'All' | Category>('All');
-  const categories = ['All', ...Array.from(new Set(tools.map(tool => tool.category)))] as ('All' | Category)[];
-  const visible = useMemo(() => tools.filter(tool => (category === 'All' || tool.category === category) && `${tool.name} ${tool.description} ${tool.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())), [query, category]);
-  return <div className="page-enter mx-auto max-w-[1440px] px-4 py-7 md:px-8 md:py-10"><div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><div className="eyebrow text-muted-foreground">Open-source field kit</div><h1 className="mt-2 text-3xl font-bold tracking-[-.035em]">Explore the toolkit</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">A considered starting point for learning, building, investigating, and protecting.</p></div><div className="flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/20 px-3 py-2 text-[11px] font-semibold text-accent-foreground"><ShieldCheck size={15} />Use only with authorization</div></div><div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center"><div className="relative max-w-xl flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={event => setQuery(event.target.value)} data-testid="input-search-tools" placeholder="Search tools, techniques, or tags…" className="h-11 w-full rounded-lg border border-border bg-card pl-10 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-2 focus:ring-accent/30" /></div><div className="flex items-center gap-2 overflow-x-auto pb-1"><Filter size={15} className="shrink-0 text-muted-foreground" />{categories.map(item => <button key={item} onClick={() => setCategory(item)} data-testid={`button-filter-${item.toLowerCase().replaceAll(' ', '-')}`} className={`whitespace-nowrap rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors ${category === item ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'}`}>{item}</button>)}</div></div><div className="mt-8 flex items-center justify-between border-b border-border pb-3"><span className="mono text-[10px] text-muted-foreground">{visible.length.toString().padStart(2, '0')} tools indexed</span><span className="hidden text-xs text-muted-foreground sm:block">Each with three things to try and three rules for a safe start</span></div>{visible.length ? <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{visible.map(tool => <ToolCard key={tool.slug} tool={tool} saved={saved.includes(tool.slug)} toggleSaved={() => toggleSaved(tool.slug)} />)}</div> : <div className="grid-paper mt-4 rounded-xl border border-dashed border-border p-14 text-center"><Search className="mx-auto text-muted-foreground" size={26} /><h2 className="mt-4 text-sm font-bold">No matching tools</h2><p className="mt-1 text-xs text-muted-foreground">Try a broader search or clear the category filter.</p><button onClick={() => { setQuery(''); setCategory('All'); }} className="mt-4 text-xs font-bold text-primary">Reset search</button></div>}</div>;
+  return (
+    <div className="cst">
+      <header className="top">
+        <div className="wrap bar">
+          <a className="name" href="./"><img src="about/mark.svg" width="40" height="40" alt="" /><span>CyberSec Toolkit</span></a>
+          <nav className="links" aria-label="About the toolkit">
+            <a className="bar-link" href="https://github.3li.info/cybersec-toolkit/">How it works</a>
+            <a className="bar-link" href="https://github.com/SiteQ8/cybersec-toolkit">GitHub</a>
+          </nav>
+        </div>
+        <div className="wrap hero">
+          <div>
+            <h1>Your workspace</h1>
+            <p>
+              Save the tools you want to learn, tick what you have tried and write a note under each one.{' '}
+              {keeps ? 'Everything stays in this browser.' : 'This browser keeps nothing for this address, so what you write is lost when you close the page.'}
+            </p>
+          </div>
+          <ul className="parts sums">
+            <li><span><b>{tried.length}</b> of {tasks} tried</span></li>
+            <li><span><b>{kept}</b> saved</span></li>
+            <li><span><b>{noted}</b> {noted === 1 ? 'note' : 'notes'}</span></li>
+          </ul>
+        </div>
+      </header>
+      <main className="wrap">
+        <label className="lab">
+          <span>Your lab</span>
+          <small>Write down what you own or have permission to test before you start.</small>
+          <textarea value={notes.lab ?? ''} onChange={(e) => write('lab', e.target.value)} />
+        </label>
+        <div className="find">
+          <input type="search" aria-label="Search the tools" placeholder="Search by name or by purpose" value={find} onChange={(e) => setFind(e.target.value)} />
+          <fieldset>
+            <legend>Show</legend>
+            {views.map(([id, name]) => (
+              <label key={id}><input type="radio" name="view" checked={view === id} onChange={() => show(id)} />{name}</label>
+            ))}
+          </fieldset>
+        </div>
+        <div className="list" id="tools">
+          {found.map((kind) => (
+            <section className="kind" id={kind.id} key={kind.id}>
+              <h2>{kind.name}</h2>
+              {kind.tools.map((tool) => (
+                <Entry
+                  key={tool.id}
+                  tool={tool}
+                  open={tool === tools[0]}
+                  saved={saved.includes(tool.id)}
+                  tried={tool.tasks.map((_, i) => tried.includes(`${tool.id} ${i}`))}
+                  note={notes[tool.id] ?? ''}
+                  onSave={() => setSaved((all) => flip(all, tool.id))}
+                  onTry={(i) => setTried((all) => flip(all, `${tool.id} ${i}`))}
+                  onNote={(text) => write(tool.id, text)}
+                />
+              ))}
+            </section>
+          ))}
+          <p className="nothing" role="status">{found.length ? '' : nothing}</p>
+        </div>
+      </main>
+      <footer className="foot">
+        <div className="wrap">
+          <p>Use the tools only on systems you own or have written permission to test. The names of the tools belong to their authors.</p>
+          <p>By <a href="https://3li.info">Ali AlEnezi</a></p>
+        </div>
+      </footer>
+    </div>
+  );
 }
-
-function LearnPage() {
-  const [progress, setProgress] = useStored<Record<string, number>>('cst-track-progress', Object.fromEntries(tracks.map(track => [track.id, track.progress])));
-  const updateProgress = (id: string, value: number) => setProgress({ ...progress, [id]: Math.min(100, value) });
-  return <div className="page-enter mx-auto max-w-[1440px] px-4 py-7 md:px-8 md:py-10"><div className="max-w-2xl"><h1 className="text-3xl font-bold tracking-[-.035em]">Learning tracks</h1><p className="mt-3 text-sm leading-relaxed text-muted-foreground">Six topics to work through in your own lab, with the tools that go with them. The bars are yours to move: press the button of a topic when you have done a part of it.</p></div><div className="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tracks.map((track, index) => { const Icon = track.icon; const value = progress[track.id] ?? track.progress; return <article key={track.id} className={`rise-in delay-${(index % 4) + 1} group relative overflow-hidden rounded-xl border border-card-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25`}><div className="flex items-start justify-between"><span className={`grid size-10 place-items-center rounded-xl accent-${track.color} text-primary`}><Icon size={19} /></span><span className="mono text-[10px] text-muted-foreground">{value}%</span></div><h2 className="mt-5 text-[15px] font-bold">{track.title}</h2><p className="mt-2 min-h-[38px] text-xs leading-relaxed text-muted-foreground">{track.desc}</p><div className="mt-5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${value}%` }} /></div><div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground"><span>{value ? 'Marked by you' : 'Not started'}</span></div><div className="mt-4 flex items-center justify-between border-t border-border pt-3"><span className="max-w-[70%] text-[11px] text-muted-foreground">Start with: <strong className="font-semibold text-foreground">{track.next}</strong></span><button onClick={() => updateProgress(track.id, value >= 100 ? 0 : value + 8)} data-testid={`button-progress-${track.id}`} className="grid size-8 place-items-center rounded-lg bg-muted text-primary transition-colors hover:bg-accent">{value >= 100 ? <ArrowRight size={14} /> : <CheckCircle2 size={15} />}</button></div></article>; })}</div><div className="mt-8 flex flex-col justify-between gap-4 rounded-xl border border-accent/30 bg-accent/15 p-5 sm:flex-row sm:items-center"><div className="flex items-start gap-3"><div className="mt-0.5 text-accent-foreground"><CircleHelp size={18} /></div><div><div className="text-sm font-bold">Learning rule of thumb</div><p className="mt-1 text-xs leading-relaxed text-muted-foreground">If a lesson makes you want to try something on the internet, pause and make a safe lab first.</p></div></div><Link href="/workspace" className="shrink-0 text-xs font-bold text-accent-foreground">Open my workspace <ArrowRight size={13} className="ml-1 inline" /></Link></div></div>;
-}
-
-function WorkspacePage({ saved, toggleSaved }: { saved: string[]; toggleSaved: (slug: string) => void }) {
-  const [notes, setNotes] = useStored<{ id: number; title: string; body: string; date: string }[]>('cst-notes', [{ id: 1, title: 'Lab questions for this week', body: 'What makes a useful alert actionable? Compare signal, context, and next step.', date: 'Today' }]);
-  const [draft, setDraft] = useState(''); const [showNote, setShowNote] = useState(false);
-  const addNote = () => { if (!draft.trim()) return; setNotes([{ id: Date.now(), title: 'Untitled field note', body: draft.trim(), date: 'Just now' }, ...notes]); setDraft(''); setShowNote(false); };
-  return <div className="page-enter mx-auto max-w-[1440px] px-4 py-7 md:px-8 md:py-10"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><div className="eyebrow text-muted-foreground">Personal field kit</div><h1 className="mt-2 text-3xl font-bold tracking-[-.035em]">My workspace</h1><p className="mt-2 text-sm text-muted-foreground">A quiet place for the tools, questions, and checklists you want to return to.</p></div><button onClick={() => setShowNote(!showNote)} data-testid="button-new-note" className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground transition-transform hover:-translate-y-0.5"><Plus size={15} /> New field note</button></div>{showNote && <div className="mt-5 rounded-xl border border-accent/50 bg-accent/10 p-4"><label className="eyebrow text-muted-foreground" htmlFor="note-body">New field note</label><textarea id="note-body" value={draft} onChange={event => setDraft(event.target.value)} data-testid="textarea-new-note" autoFocus placeholder="What are you noticing?" className="mt-3 min-h-24 w-full resize-y rounded-lg border border-border bg-card p-3 text-sm outline-none focus:border-primary/50" /><div className="mt-3 flex justify-end gap-2"><button onClick={() => setShowNote(false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted">Cancel</button><button onClick={addNote} data-testid="button-save-note" className="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">Save note</button></div></div>}<div className="mt-9 grid gap-8 xl:grid-cols-[1fr_1.2fr]"><section><SectionHeading eyebrow="Bookmarked tools" title={`${saved.length} in your field kit`} />{saved.length ? <div className="space-y-2">{saved.map(slug => { const tool = tools.find(item => item.slug === slug)!; return <div key={slug} className="flex items-center gap-3 rounded-xl border border-card-border bg-card p-3.5"><span className="grid size-9 place-items-center rounded-lg bg-muted text-primary"><Terminal size={16} /></span><Link href={`/tool/${slug}`} className="min-w-0 flex-1"><div className="text-xs font-bold">{tool.name}</div><div className="mt-0.5 truncate text-[11px] text-muted-foreground">{tool.description}</div></Link><ToolBadge category={tool.category} /><button onClick={() => toggleSaved(slug)} data-testid={`button-remove-saved-${slug}`} className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash2 size={14} /></button></div>; })}</div> : <div className="grid-paper rounded-xl border border-dashed border-border p-10 text-center"><Bookmark className="mx-auto text-muted-foreground" size={23} /><p className="mt-3 text-sm font-semibold">No saved tools yet</p><p className="mt-1 text-xs text-muted-foreground">Keep your daily kit small. Save only what you intend to practice.</p><Link href="/explore" className="mt-4 inline-flex text-xs font-bold text-primary">Explore tools <ArrowRight size={13} className="ml-1" /></Link></div>}</section><section><SectionHeading eyebrow="Field notes" title="Questions worth keeping" /><div className="space-y-3">{notes.map(note => <article key={note.id} className="rounded-xl border border-card-border bg-card p-4"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-[13px] font-bold"><FileText size={14} className="text-primary" />{note.title}</div><p className="mt-3 text-xs leading-relaxed text-muted-foreground">{note.body}</p></div><span className="mono whitespace-nowrap text-[9px] text-muted-foreground">{note.date}</span></div></article>)}</div></section></div></div>;
-}
-
-function ToolDetailPage({ saved, toggleSaved }: { saved: string[]; toggleSaved: (slug: string) => void }) {
-  const [, params] = useRoute('/tool/:slug'); const tool = tools.find(item => item.slug === params?.slug);
-  if (!tool) return <div className="mx-auto max-w-xl px-4 py-20 text-center"><Shield size={30} className="mx-auto text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Tool brief not found</h1><Link href="/explore" className="mt-4 inline-block text-sm font-bold text-primary">Back to toolkit</Link></div>;
-  const isSaved = saved.includes(tool.slug);
-  return <div className="page-enter mx-auto max-w-[1100px] px-4 py-7 md:px-8 md:py-10"><Link href="/explore" data-testid="link-back-explore" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"><ArrowLeft size={14} /> Back to toolkit</Link><div className="mt-8 grid gap-8 lg:grid-cols-[1.1fr_.9fr]"><div><div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-accent/35 text-primary"><Terminal size={22} /></span><div><ToolBadge category={tool.category} /><div className="mono mt-1 text-[10px] text-muted-foreground">{tool.language}</div></div></div><h1 className="mt-6 text-4xl font-bold tracking-[-.045em] md:text-5xl">{tool.name}</h1><p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">{tool.description}</p><div className="mt-7 flex flex-wrap gap-3"><button onClick={() => toggleSaved(tool.slug)} data-testid="button-save-tool-detail" className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-transform hover:-translate-y-0.5 ${isSaved ? 'bg-accent text-accent-foreground' : 'bg-primary text-primary-foreground'}`}>{isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}{isSaved ? 'Saved to workspace' : 'Save to workspace'}</button><a href={tool.source} target="_blank" rel="noreferrer" data-testid="link-source-tool" className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-xs font-bold hover:border-primary/40">Source repository <ExternalLink size={13} /></a></div><div className="mt-10 border-t border-border pt-7"><h2 className="text-xl font-bold">What to try first</h2><ul className="mt-3 space-y-3">{tool.useCases.map(item => <li key={item} className="flex gap-3 text-sm"><CheckCircle2 size={17} className="mt-0.5 shrink-0 text-primary" />{item}</li>)}</ul>{tool.note && <p className="mt-6 text-sm text-muted-foreground">{tool.note}</p>}</div></div><aside className="h-fit rounded-2xl border border-card-border bg-card p-5 shadow-[0_12px_32px_hsl(var(--primary)/.06)]"><div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck size={17} className="text-primary" /> Safe start</div><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Use this tool only on systems you own or have explicit authorization to test.</p><div className="mt-5 space-y-3">{tool.safeStart.map((item, index) => <div key={item} className="flex gap-3 rounded-lg bg-muted/60 p-3"><span className="mono text-[10px] text-primary">0{index + 1}</span><p className="text-xs leading-relaxed">{item}</p></div>)}</div><div className="mt-6 border-t border-border pt-5"><div className="eyebrow text-muted-foreground">Start here</div><a href={tool.install} target="_blank" rel="noreferrer" data-testid="link-install-tool" className="mt-3 flex items-center justify-between rounded-lg border border-border bg-background p-3 text-xs font-bold hover:border-primary/40"><span className="flex items-center gap-2"><Zap size={14} className="text-primary" />Install & docs</span><ExternalLink size={13} className="text-muted-foreground" /></a></div></aside></div></div>;
-}
-
-function NotFound() {
-  return <div className="grid min-h-[100dvh] place-items-center bg-background p-6 text-center"><div><div className="mono text-xs text-muted-foreground">404 / outside the map</div><h1 className="mt-3 text-3xl font-bold">This trail does not exist.</h1><Link href="/" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-primary">Back to command center <ArrowRight size={14} /></Link></div></div>;
-}
-
-function Router() {
-  const [saved, setSavedState] = useStored<string[]>('cst-saved-tools', ['nmap', 'cyberchef']);
-  const toggleSaved = (slug: string) => setSavedState(saved.includes(slug) ? saved.filter(item => item !== slug) : [...saved, slug]);
-  return <Shell saved={saved} setSaved={setSavedState}><Switch><Route path="/" component={() => <HomePage saved={saved} toggleSaved={toggleSaved} />} /><Route path="/explore" component={() => <ExplorePage saved={saved} toggleSaved={toggleSaved} />} /><Route path="/learn" component={LearnPage} /><Route path="/workspace" component={() => <WorkspacePage saved={saved} toggleSaved={toggleSaved} />} /><Route path="/tool/:slug" component={() => <ToolDetailPage saved={saved} toggleSaved={toggleSaved} />} /><Route component={NotFound} /></Switch></Shell>;
-}
-
-function App() {
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>;
-}
-
-export default App;

@@ -1,17 +1,9 @@
 import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import { readKinds } from './tools';
+import './workspace.css';
 
-import App from './App';
-import { ErrorBoundary } from '@/components/error-boundary';
-
-import './index.css';
-
-createRoot(document.getElementById('root')!, {
-  // Keeps caught errors off reportError(), which would raise the dev overlay.
-  onCaughtError: (error, errorInfo) => {
-    console.error(error, errorInfo.componentStack);
-  },
-}).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>,
-);
+const root = document.getElementById('root')!;
+const kinds = readKinds(root);
+document.title = 'Your workspace, CyberSec Toolkit';
+createRoot(root).render(<App kinds={kinds} />);
